@@ -1,0 +1,8 @@
+# metric_direction: lower_is_better
+iteration	timestamp	commit	metric	delta	guard	guard-metric	status	description
+0	2026-12-24T10:01:46	3277665	0.88536	0.0	pass	-	baseline	initial state
+1	2026-12-24T10:02:07	c702235	0.83875	-0.04661	pass	-	keep	M 5 -> 50 (average more imputations)
+2	2026-12-24T10:02:28	b92332a	0.83181	-0.00694	pass	-	keep	log-transform Glucose and Insulin when used as predictors
+3	2026-12-24T10:02:48	d7edd23	0.82079	-0.01102	pass	-	keep	model SkinThickness on original scale (log only Insulin)
+4	2026-12-24T10:03:10	4325d65	0.81903	-0.00176	pass	-	keep	add centered Age^2 and BMI^2 terms
+5	2026-12-24T10:03:36	5c84ee9	0.81682	-0.00221	pass	-	keep	log-transform DiabetesPedigreeFunction predictor

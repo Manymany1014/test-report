@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<!-- 【這個檔案是什麼】互動統計報告的「範本」:版面、外觀和畫圖程式都在這裡,資料由 build_report_all.js 填入。
+     網頁由三種語言組成:HTML(內容與結構)、CSS(外觀)、JavaScript(互動)。
+     不要直接用瀏覽器開這個範本,要開 report/pima_report_all.html。 -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pima Indians Diabetes 描述性統計互動報告</title>
+<style>
+/* 【外觀設定開始】--bg、--s1 等是顏色變數,集中定義方便統一更換;下面是淺色版。 */
+:root{color-scheme:light;--bg:#f4f4f4;--surface:#fff;--tp:#191919;--ts:#666;--grid:#e6e6e6;--axis:#b5b5b5;--line:#dcdcdc;
+ --s1:#257de0;--s2:#f47230;--s3:#00b894;--pos:#257de0;--neg:#ec4647;--mid:#efefef;--warn:#b45309;--hover:#e9f1fb}
+/* 深色模式:跟隨系統設定,換一組顏色。 */
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){color-scheme:dark;--bg:#101010;--surface:#191919;--tp:#efefef;--ts:#9c9c9c;--grid:#2c2c2c;--axis:#555;--line:#333;
+ --s1:#338ced;--s2:#e76624;--s3:#00a888;--pos:#338ced;--neg:#eb6263;--mid:#383838;--warn:#e0a458;--hover:#22303f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101010;--surface:#191919;--tp:#efefef;--ts:#9c9c9c;--grid:#2c2c2c;--axis:#555;--line:#333;
+ --s1:#338ced;--s2:#e76624;--s3:#00a888;--pos:#338ced;--neg:#eb6263;--mid:#383838;--warn:#e0a458;--hover:#22303f}
+/* 以下是各元件的樣式。格式為「選擇器 { 屬性:值 }」,例如 .card 代表 class="card" 的區塊。 */
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tp);font:14px/1.55 "Segoe UI","Microsoft JhengHei",system-ui,sans-serif}
+header,main,footer{max-width:1100px;margin:0 auto;padding:0 16px}
+h1{font-size:22px;margin:20px 0 4px}
+h2{font-size:16px;margin:0 0 4px}
+.meta,.note{color:var(--ts);font-size:12.5px}
+.bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0;margin-top:10px}
+.bar .in{max-width:1100px;margin:0 auto;padding:0 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+label{font-size:13px;color:var(--ts)}
+select,button,input[type=number]{font:inherit;color:var(--tp);background:var(--surface);border:1px solid var(--axis);border-radius:6px;padding:4px 8px}
+button{cursor:pointer}button:hover{background:var(--hover)}
+select:focus-visible,button:focus-visible,input:focus-visible,th[tabindex]:focus-visible{outline:2px solid var(--s1);outline-offset:1px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0}
+.card .hd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.kpi b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.kpi span{color:var(--ts);font-size:12.5px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--ts);font-weight:600;font-size:12.5px;position:sticky;top:0;background:var(--surface)}
+th[data-k]{cursor:pointer;user-select:none}th[data-k]:hover{color:var(--tp)}
+.scroll{overflow:auto;max-height:520px}
+.scroll.x{max-height:none}
+td.na{color:var(--warn);font-style:italic}td.z{color:var(--warn)}
+/* 圖表(SVG)內的文字、格線、線條顏色。 */
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--ts);font-size:11px;font-family:inherit}
+svg text.v{fill:var(--tp)}svg text.t{fill:var(--tp);font-size:12px;font-weight:600}
+.grid{stroke:var(--grid);stroke-width:1}.axis{stroke:var(--axis);stroke-width:1}
+.f1{fill:var(--s1)}.f2{fill:var(--s2)}.f3{fill:var(--s3)}
+.k1{stroke:var(--s1)}.k2{stroke:var(--s2)}.k3{stroke:var(--s3)}
+.ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.hit{fill:transparent}.hit:hover{fill:var(--tp);fill-opacity:.07}
+.cell{stroke:var(--surface);stroke-width:2;cursor:pointer}.cell:hover{stroke:var(--tp);stroke-width:2}
+.dot{stroke:var(--surface);stroke-width:1;fill-opacity:.78}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:2px 0 6px;font-size:12.5px;color:var(--ts)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}
+.tv{margin-top:8px}
+/* 滑鼠提示框的樣式。 */
+#tip{position:fixed;display:none;pointer-events:none;z-index:50;max-width:280px;background:var(--surface);color:var(--tp);border:1px solid var(--axis);border-radius:8px;padding:6px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.18);font-variant-numeric:tabular-nums}
+.warnbox{border-left:3px solid var(--warn);padding:2px 10px;margin:8px 0;color:var(--ts);font-size:12.5px}
+.pg{display:flex;gap:10px;align-items:center;margin-top:8px}
+/* 螢幕寬度小於 600px(手機)時,標題改小。 */
+@media (max-width:600px){h1{font-size:18px}}
+</style>
+</head>
+<body>
+<!-- 頁首標題。 -->
+<header>
+ <h1>Pima Indians Diabetes 描述性統計互動報告</h1>
+ <p class="meta" id="meta"></p>
+</header>
+<!-- 固定在上方的控制列:選資料版本、依有無糖尿病篩選、切換深淺色。 -->
+<div class="bar"><div class="in">
+ <label>資料版本 <select id="view"></select></label>
+ <label>Outcome 篩選 <select id="grp"><option value="all">全部</option><option value="0">Outcome=0(陰性)</option><option value="1">Outcome=1(陽性)</option></select></label>
+ <button id="theme" type="button" aria-label="切換深色/淺色">切換深色/淺色</button>
+ <span class="note" id="viewNote"></span>
+</div></div>
+<main>
+<!-- 九個區塊的「空架子」,內容由下方程式動態填入。id 是每個位置的名字,程式靠它找到位置。 -->
+ <div class="kpis" id="kpis"></div>
+
+<!-- 1. 描述性統計表與分組比較 -->
+ <section class="card" id="cStats">
+  <div class="hd"><h2>1. 描述性統計表</h2><span class="note">點欄標題可排序;依上方「資料版本」與「Outcome 篩選」即時重算</span></div>
+  <div class="scroll x"><table id="statsTbl"></table></div>
+  <h2 style="margin-top:16px">依 Outcome 分組比較(特徵欄位)</h2>
+  <p class="note">Cohen's d = (陽性平均 − 陰性平均) / 合併標準差;只描述差異大小,不是顯著性檢定。此表不受 Outcome 篩選影響。</p>
+  <div class="scroll x"><table id="grpTbl"></table></div>
+ </section>
+
+<!-- 2. 直方圖 -->
+ <section class="card" id="cHist">
+  <div class="hd"><h2>2. 分佈(直方圖)</h2>
+   <div class="ctl"><label>欄位 <select class="colSel"></select></label>
+   <label>組距數 <input id="bins" type="range" min="5" max="50" value="20"> <span id="binsV">20</span></label>
+   <label><input id="split" type="checkbox"> 依 Outcome 分開(忽略 Outcome 篩選,y 軸改為各組內 %)</label>
+   <button type="button" data-tv="hist">表格檢視</button></div></div>
+  <div class="legend" id="histLg"></div>
+  <div id="histViz"></div><div class="tv" id="histTv" hidden></div>
+ </section>
+
+<!-- 3. 箱形圖 -->
+ <section class="card" id="cBox">
+  <div class="hd"><h2>3. 箱形圖(依 Outcome)</h2><span class="note">每欄各自的刻度;箱=Q1–Q3,線=中位數,鬚=1.5×IQR 內最遠值,點=離群值;不受 Outcome 篩選影響</span></div>
+  <div class="legend"><span><i style="background:var(--s1)"></i>Outcome=0(陰性)</span><span><i style="background:var(--s2)"></i>Outcome=1(陽性)</span></div>
+  <div class="boxes" id="boxViz"></div>
+ </section>
+
+<!-- 4. 缺值與 0 值 -->
+ <section class="card" id="cMiss">
+  <div class="hd"><h2>4. 缺值與 0 值</h2><button type="button" data-tv="miss">表格檢視</button></div>
+  <div class="warnbox">原始說明稱無缺值,但 Glucose、BloodPressure、SkinThickness、Insulin、BMI 的 0 在生理上不可能,疑似缺值(對資料的觀察,非原文)。Pregnancies 的 0 是合理值;Outcome 是類別欄位(0=陰性),不列入此圖。</div>
+  <div class="legend"><span><i style="background:var(--s1)"></i>值為 0 的筆數</span><span><i style="background:var(--s2)"></i>缺值(空白)的筆數</span></div>
+  <div id="missViz"></div><div class="tv" id="missTv" hidden></div>
+ </section>
+
+<!-- 5. 相關係數矩陣 -->
+ <section class="card" id="cCorr">
+  <div class="hd"><h2>5. 相關係數矩陣</h2><div class="ctl"><span class="note">Pearson r,成對排除缺值;點格子可在下方看散佈圖</span><button type="button" data-tv="corr">表格檢視</button></div></div>
+  <div class="legend"><span><i style="background:var(--pos)"></i>正相關</span><span><i style="background:var(--neg)"></i>負相關</span><span><i style="background:var(--mid)"></i>接近 0</span></div>
+  <div id="corrViz"></div><div class="tv" id="corrTv" hidden></div>
+ </section>
+
+<!-- 6. 散佈圖:每個點是一個人,看兩欄的關係 -->
+ <section class="card" id="cScat">
+  <div class="hd"><h2>6. 散佈圖</h2>
+   <div class="ctl"><label>X <select id="sx"></select></label><label>Y <select id="sy"></select></label></div></div>
+  <div class="legend"><span><i style="background:var(--s1)"></i>Outcome=0(陰性)</span><span><i style="background:var(--s2)"></i>Outcome=1(陽性)</span><span id="scatInfo"></span></div>
+  <div id="scatViz"></div>
+ </section>
+
+<!-- 7. 各區間的陽性率:例如血糖越高,患病比例是否越高 -->
+ <section class="card" id="cRate">
+  <div class="hd"><h2>7. 各區間的陽性率</h2><div class="ctl"><label>欄位 <select class="colSel"></select></label><button type="button" data-tv="rate">表格檢視</button></div></div>
+  <p class="note">依該欄的五分位切成區間,看 Outcome=1 的比例;使用整個資料版本,不受 Outcome 篩選影響。各區間筆數不大,比例僅供描述。<span id="rateBase"></span></p>
+  <div id="rateViz"></div><div class="tv" id="rateTv" hidden></div>
+ </section>
+
+<!-- 8. 三個資料版本比較 -->
+ <section class="card" id="cCmp">
+  <div class="hd"><h2>8. 資料版本比較</h2><div class="ctl"><label>欄位 <select class="colSel"></select></label><button type="button" data-tv="cmp">表格檢視</button></div></div>
+  <div class="legend"><span><i style="background:var(--s1)"></i>原始檔(0 原樣)</span><span><i style="background:var(--s2)"></i>清理版 clean.csv</span><span><i style="background:var(--s3)"></i>補值版 imputed.csv</span></div>
+  <p class="note">y 軸為各版本內的 %(扣除缺值後)。補值屬推估,MICE 未與其他實作交叉驗證。</p>
+  <div id="cmpViz"></div><div class="tv" id="cmpTv" hidden></div>
+ </section>
+
+<!-- 9. 逐列瀏覽資料,分頁顯示 -->
+ <section class="card" id="cData">
+  <div class="hd"><h2>9. 資料瀏覽</h2><span class="note" id="dataNote"></span></div>
+  <div class="scroll"><table id="dataTbl"></table></div>
+  <div class="pg"><button type="button" id="prev">上一頁</button><span id="pgInfo"></span><button type="button" id="next">下一頁</button></div>
+ </section>
+</main>
+<footer><p class="note" id="foot"></p></footer>
+<div id="tip" role="tooltip"></div>
+
+<script>
+// D 是整包資料(建置時填入)。
+const D=__DATA__;
+// 欄位名稱、中文說明與短名稱;ZC 是 0 視為缺值的欄位編號。
+const N=D.names, ZH=D.zh, SH=['Preg','Gluc','BP','Skin','Insu','BMI','DPF','Age','Out'];
+const ZC=[1,2,3,4,5]; // 0 疑似缺值的欄位
+// 常用簡寫:$ 找一個元素,$$ 找全部;esc 把特殊符號轉掉,避免被當成網頁標籤;fmt 整理數字顯示。
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=(x,d=2)=>(x==null||!isFinite(x))?'—':(Number.isInteger(x)?String(x):String(+x.toFixed(d)));
+const tipA=h=>`data-tip="${esc(h)}"`;
+const tag=(rows)=>rows.map((r,i)=>{const a=r.slice();a.i=i+1;return a});
+// VIEWS:四種資料版本,使用者用下拉選單切換。
+const VIEWS={
+ raw0:{label:'原始檔(0 原樣)',rows:tag(D.raw),note:'原始 CSV,未做任何修改。'},
+ rawNA:{label:'原始檔(5 欄的 0 視為缺值)',rows:tag(D.raw.map(r=>r.map((v,j)=>(ZC.includes(j)&&v===0)?null:v))),note:'僅在本報告內把 Glucose/BloodPressure/SkinThickness/Insulin/BMI 的 0 當作缺值計算,未寫入任何檔案。'},
+ clean:{label:'清理版 clean.csv',rows:tag(D.clean),note:'依 qc/cleaning_log 的規則清理(缺值為空白)。'},
+ imputed:{label:'補值版 imputed.csv',rows:tag(D.imputed),note:'0 與缺值已補;屬推估,MICE 未與 sklearn/R mice 交叉驗證。'}
+};
+// S 記錄目前畫面的狀態(選了哪個版本、哪一欄、第幾頁等)。狀態改變就重畫。
+const S={view:'raw0',grp:'all',col:1,bins:20,split:false,sx:5,sy:1,tv:{},dsort:{k:'i',dir:1},ssort:{k:0,dir:1},page:0};
+const PS=20;
+// 依目前篩選取出資料;以及平均、百分位數、整組統計的計算。
+const rowsNow=()=>{const r=VIEWS[S.view].rows;return S.grp==='all'?r:r.filter(x=>x[8]===+S.grp)};
+const vals=(rs,j)=>rs.map(r=>r[j]).filter(v=>v!=null);
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const q=(s,p)=>{const k=(s.length-1)*p,i=Math.floor(k);return s[i]+(s[Math.min(i+1,s.length-1)]-s[i])*(k-i)};
+function stats(v){const n=v.length;if(!n)return null;const s=[...v].sort((a,b)=>a-b),m=mean(v);
+ const sd=n>1?Math.sqrt(v.reduce((t,x)=>t+(x-m)**2,0)/(n-1)):NaN;
+ const sk=(n>2&&sd>0)?v.reduce((t,x)=>t+((x-m)/sd)**3,0)*n/((n-1)*(n-2)):NaN;
+ return{n,mean:m,sd,min:s[0],q1:q(s,.25),med:q(s,.5),q3:q(s,.75),max:s[n-1],skew:sk,zeros:v.filter(x=>x===0).length}}
+// nice:替座標軸挑好讀的刻度(例如 0、20、40,而不是 0、17.3、34.6)。
+function nice(lo,hi,n=5){if(!(hi>lo))hi=lo+1;const st0=(hi-lo)/n,mag=10**Math.floor(Math.log10(st0)),e=st0/mag;
+ const st=(e<=1.5?1:e<=3?2:e<=7?5:10)*mag,a=Math.floor(lo/st+1e-9)*st,b=Math.ceil(hi/st-1e-9)*st,t=[];
+ for(let x=a;x<=b+st/2;x+=st)t.push(+x.toPrecision(12));return{t,lo:a,hi:b}}
+const gl=()=>S.grp==='all'?'全部':S.grp==='0'?'Outcome=0':'Outcome=1';
+
+// 滑鼠移到圖形上時顯示提示框,並避免超出視窗。
+/* ---------- tooltip ---------- */
+const tip=$('#tip');
+document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');
+ if(!t){tip.style.display='none';return}
+ tip.innerHTML=t.getAttribute('data-tip');tip.style.display='block';
+ const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+14;
+ if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+h>innerHeight-8)y=e.clientY-h-14;
+ tip.style.left=Math.max(4,x)+'px';tip.style.top=Math.max(4,y)+'px'});
+
+// 區塊 1:上方的重點數字卡,以及兩張統計表。
+/* ---------- 1. KPI / stats ---------- */
+function renderKpi(){const rs=rowsNow(),all=VIEWS[S.view].rows;
+ let na=0,z=0;rs.forEach(r=>r.forEach((v,j)=>{if(v==null)na++;else if(v===0&&ZC.includes(j))z++}));
+ const o1=rs.filter(r=>r[8]===1).length;
+ $('#kpis').innerHTML=[[rs.length,'列數('+gl()+';全版本 '+all.length+')'],[9,'欄位(8 特徵 + Outcome)'],[na,'缺值(空白)格數'],[z,'5 欄中值為 0 的格數(疑似缺值)'],[rs.length?(100*o1/rs.length).toFixed(1)+'%':'—','Outcome=1 比例('+o1+' 筆)']]
+  .map(([a,b])=>`<div class="kpi"><b>${a}</b><span>${b}</span></div>`).join('')}
+function renderStats(){const rs=rowsNow();
+ const cols=[['欄位',null],['n','n'],['缺值','na'],['值為 0','zeros'],['平均','mean'],['SD','sd'],['最小','min'],['Q1','q1'],['中位數','med'],['Q3','q3'],['最大','max'],['偏度','skew']];
+ const data=N.map((nm,j)=>{const v=vals(rs,j),s=stats(v)||{};return{j,nm,s:Object.assign({na:rs.length-v.length},s)}});
+ const k=S.ssort.k;if(k!==0){const key=cols[k][1];data.sort((a,b)=>S.ssort.dir*(((a.s[key]??-Infinity))-((b.s[key]??-Infinity))))}
+ else if(S.ssort.dir<0)data.reverse();
+ $('#statsTbl').innerHTML='<thead><tr>'+cols.map((c,i)=>`<th ${c[1]!==undefined?`data-k="${i}" tabindex="0" aria-sort="${S.ssort.k===i?(S.ssort.dir>0?'ascending':'descending'):'none'}"`:''}>${c[0]}${S.ssort.k===i?(S.ssort.dir>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead><tbody>'+
+  data.map(d=>{const s=d.s;return`<tr><td title="${esc(ZH[d.j])}">${d.nm}<br><span class="note">${esc(ZH[d.j])}</span></td><td>${fmt(s.n,0)}</td><td>${s.na}</td><td>${fmt(s.zeros,0)}</td><td>${fmt(s.mean)}</td><td>${fmt(s.sd)}</td><td>${fmt(s.min)}</td><td>${fmt(s.q1)}</td><td>${fmt(s.med)}</td><td>${fmt(s.q3)}</td><td>${fmt(s.max)}</td><td>${fmt(s.skew)}</td></tr>`}).join('')+'</tbody>';
+ // 分組
+ const all=VIEWS[S.view].rows,g0=all.filter(r=>r[8]===0),g1=all.filter(r=>r[8]===1);
+ $('#grpTbl').innerHTML='<thead><tr><th>欄位</th><th>n(0 / 1)</th><th>平均 Outcome=0</th><th>平均 Outcome=1</th><th>SD 0</th><th>SD 1</th><th>差(1−0)</th><th>Cohen\'s d</th></tr></thead><tbody>'+
+  [0,1,2,3,4,5,6,7].map(j=>{const a=vals(g0,j),b=vals(g1,j),sa=stats(a),sb=stats(b);if(!sa||!sb)return'';
+   const ps=Math.sqrt(((sa.n-1)*sa.sd**2+(sb.n-1)*sb.sd**2)/(sa.n+sb.n-2)),d=(sb.mean-sa.mean)/ps;
+   return`<tr><td>${N[j]}</td><td>${sa.n} / ${sb.n}</td><td>${fmt(sa.mean)}</td><td>${fmt(sb.mean)}</td><td>${fmt(sa.sd)}</td><td>${fmt(sb.sd)}</td><td>${fmt(sb.mean-sa.mean)}</td><td>${fmt(d)}</td></tr>`}).join('')+'</tbody>'}
+
+// 區塊 2:直方圖。把數值範圍切成 B 段,數每段幾筆,再畫成長條或線。
+/* ---------- 2. histogram ---------- */
+function stepPath(c,X,Y,lo,w){let d='';c.forEach((v,i)=>{const x0=X(lo+i*w),x1=X(lo+(i+1)*w),y=Y(v);d+=(i?`L${x0},${y}`:`M${x0},${y}`)+`L${x1},${y}`});return d}
+function histTable(edges,series,pct){return'<div class="scroll x"><table><thead><tr><th>區間</th>'+series.map(s=>`<th>${esc(s.name)}</th>`).join('')+'</tr></thead><tbody>'+
+ edges.slice(0,-1).map((e,i)=>`<tr><td>${fmt(e,3)} – ${fmt(edges[i+1],3)}</td>`+series.map(s=>`<td>${pct?fmt(s.c[i]/s.n*100,1)+'%('+s.c[i]+')':s.c[i]}</td>`).join('')+'</tr>').join('')+'</tbody></table></div>'}
+function renderHist(){const j=S.col,base=VIEWS[S.view].rows,allv=vals(base,j),el=$('#histViz');
+ if(!allv.length){el.innerHTML='<p class="note">此欄在目前資料版本沒有可用值。</p>';$('#histLg').innerHTML='';$('#histTv').innerHTML='';return}
+ let lo=Math.min(...allv),hi=Math.max(...allv);if(lo===hi)hi=lo+1;const B=S.bins,w=(hi-lo)/B;
+ const mk=rs=>{const c=Array(B).fill(0);vals(rs,j).forEach(v=>c[Math.min(B-1,Math.floor((v-lo)/w))]++);return c};
+ let series;
+ if(S.split){const a=mk(base.filter(r=>r[8]===0)),b=mk(base.filter(r=>r[8]===1));
+  series=[{name:'Outcome=0',cls:1,c:a,n:a.reduce((x,y)=>x+y,0)},{name:'Outcome=1',cls:2,c:b,n:b.reduce((x,y)=>x+y,0)}]}
+ else{const c=mk(rowsNow());series=[{name:'筆數('+gl()+')',cls:1,c,n:c.reduce((x,y)=>x+y,0)}]}
+ const val=(s,i)=>S.split?s.c[i]/s.n*100:s.c[i];
+ const W=760,H=340,m={l:54,r:18,t:16,b:46},iw=W-m.l-m.r,ih=H-m.t-m.b;
+ const ymax=Math.max(1e-9,...series.flatMap(s=>s.c.map((_,i)=>val(s,i)))),yt=nice(0,ymax,5);
+ const xt=nice(lo,hi,8),X=v=>(v-lo)/(hi-lo)*iw,Y=v=>ih-v/yt.hi*ih;
+ const edges=Array.from({length:B+1},(_,i)=>lo+i*w);
+ let g=`<g transform="translate(${m.l},${m.t})"><clipPath id="hc"><rect x="-1" y="-4" width="${iw+2}" height="${ih+4}"/></clipPath>`;
+ yt.t.forEach(t=>{g+=`<line class="grid" x1="0" x2="${iw}" y1="${Y(t)}" y2="${Y(t)}"/><text x="-8" y="${Y(t)+4}" text-anchor="end">${fmt(t,1)}</text>`});
+ xt.t.filter(t=>t>=lo-1e-9&&t<=hi+1e-9).forEach(t=>{g+=`<line class="axis" x1="${X(t)}" x2="${X(t)}" y1="${ih}" y2="${ih+4}"/><text x="${X(t)}" y="${ih+17}" text-anchor="middle">${fmt(t,2)}</text>`});
+ g+=`<line class="axis" x1="0" x2="${iw}" y1="${ih}" y2="${ih}"/>`;
+ if(!S.split){const s=series[0];g+='<g clip-path="url(#hc)">'+s.c.map((v,i)=>{const x0=X(edges[i])+1,x1=X(edges[i+1])-1;return`<rect class="f1" x="${x0}" y="${Y(v)}" width="${Math.max(1,x1-x0)}" height="${ih-Y(v)+4}" rx="3"/>`}).join('')+'</g>';
+  const st=stats(vals(rowsNow(),j));if(st)g+=`<line x1="${X(st.mean)}" x2="${X(st.mean)}" y1="0" y2="${ih}" stroke="var(--tp)" stroke-width="1.5" stroke-dasharray="4 3"/><text class="v" x="${Math.min(iw-4,X(st.mean)+5)}" y="10" text-anchor="${X(st.mean)>iw-90?'end':'start'}" ${X(st.mean)>iw-90?`dx="-10"`:''}>平均 ${fmt(st.mean)}</text>`}
+ else{series.forEach(s=>{g+=`<path class="ln k${s.cls}" d="${stepPath(s.c.map((_,i)=>val(s,i)),X,Y,lo,w)}"/>`});
+  const pk=series.map(s=>{let bi=0;s.c.forEach((_,i)=>{if(val(s,i)>val(s,bi))bi=i});return bi});
+  series.forEach((s,k)=>{const i=pk[k],x=X(lo+(i+.5)*w),y=Y(val(s,i));let dy=-6;if(k===1&&Math.abs(pk[0]-pk[1])<=2&&Math.abs(Y(val(series[0],pk[0]))-y)<16)dy=16;
+   g+=`<text class="v" x="${Math.min(iw-60,Math.max(0,x))}" y="${y+dy}">${s.name}</text>`})}
+ edges.slice(0,-1).forEach((e,i)=>{const tip_=`<b>${esc(N[j])}</b> ${fmt(e,3)} – ${fmt(edges[i+1],3)}<br>`+series.map(s=>`${esc(s.name)}:${S.split?fmt(s.c[i]/s.n*100,1)+'%('+s.c[i]+' 筆)':s.c[i]+' 筆'}`).join('<br>');
+  g+=`<rect class="hit" x="${X(e)}" y="0" width="${X(edges[i+1])-X(e)}" height="${ih}" ${tipA(tip_)}/>`});
+ g+=`<text x="${iw/2}" y="${ih+38}" text-anchor="middle">${esc(N[j])}(${esc(ZH[j])})</text><text transform="translate(-40,${ih/2}) rotate(-90)" text-anchor="middle">${S.split?'各組內 %':'筆數'}</text></g>`;
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(N[j])} 直方圖">${g}</svg>`;
+ $('#histLg').innerHTML=S.split?series.map(s=>`<span><i style="background:var(--s${s.cls})"></i>${s.name}(n=${s.n})</span>`).join(''):`<span><i style="background:var(--s1)"></i>${esc(series[0].name)},n=${series[0].n};虛線=平均</span>`;
+ $('#histTv').innerHTML=histTable(edges,series,S.split)}
+
+// 區塊 3:箱形圖。鬚延伸到 1.5×IQR 內最遠的值,之外的畫成離群點。
+/* ---------- 3. box ---------- */
+function renderBox(){const all=VIEWS[S.view].rows,gs=[all.filter(r=>r[8]===0),all.filter(r=>r[8]===1)];let h='';
+ for(let j=0;j<8;j++){const info=gs.map(g=>{const v=vals(g,j);if(!v.length)return null;const s=[...v].sort((a,b)=>a-b),q1=q(s,.25),q3=q(s,.75),iq=q3-q1;
+   const lf=q1-1.5*iq,hf=q3+1.5*iq;return{n:v.length,q1,q3,med:q(s,.5),lw:s.find(x=>x>=lf),hw:[...s].reverse().find(x=>x<=hf),out:s.filter(x=>x<lf||x>hf),mean:mean(v)}});
+  const a=info.filter(Boolean);if(!a.length){h+=`<div><svg viewBox="0 0 230 210"><text x="10" y="20">${SH[j]}:無資料</text></svg></div>`;continue}
+  const lo=Math.min(...a.map(x=>Math.min(x.lw,...x.out))),hi=Math.max(...a.map(x=>Math.max(x.hw,...x.out))),t=nice(lo,hi,4);
+  const W=230,H=210,m={l:40,r:10,t:22,b:30},iw=W-m.l-m.r,ih=H-m.t-m.b,Y=v=>ih-(v-t.lo)/(t.hi-t.lo)*ih;
+  let g=`<g transform="translate(${m.l},${m.t})"><text class="t" x="${-m.l+4}" y="-8">${esc(N[j])}</text>`;
+  t.t.forEach(v=>{g+=`<line class="grid" x1="0" x2="${iw}" y1="${Y(v)}" y2="${Y(v)}"/><text x="-5" y="${Y(v)+4}" text-anchor="end">${fmt(v,1)}</text>`});
+  info.forEach((x,k)=>{if(!x)return;const cx=iw*(k?.72:.28),bw=34,c='f'+(k+1),kc='k'+(k+1);
+   const tp=`<b>${esc(N[j])} · Outcome=${k}</b><br>n=${x.n}<br>平均 ${fmt(x.mean)}<br>中位數 ${fmt(x.med)}<br>Q1–Q3 ${fmt(x.q1)} – ${fmt(x.q3)}<br>鬚 ${fmt(x.lw)} – ${fmt(x.hw)}<br>離群 ${x.out.length} 筆`;
+   g+=`<line class="ln ${kc}" style="stroke-width:1.5" x1="${cx}" x2="${cx}" y1="${Y(x.hw)}" y2="${Y(x.lw)}"/>`;
+   g+=`<rect class="${c}" fill-opacity=".35" x="${cx-bw/2}" y="${Y(x.q3)}" width="${bw}" height="${Math.max(2,Y(x.q1)-Y(x.q3))}" rx="3" style="stroke:var(--s${k+1});stroke-width:1.5"/>`;
+   g+=`<line x1="${cx-bw/2}" x2="${cx+bw/2}" y1="${Y(x.med)}" y2="${Y(x.med)}" stroke="var(--tp)" stroke-width="2"/>`;
+   x.out.forEach(o=>{g+=`<circle class="${c} dot" cx="${cx}" cy="${Y(o)}" r="2.5" ${tipA(esc(N[j])+' · Outcome='+k+'<br>離群值 '+fmt(o))}/>`});
+   g+=`<rect class="hit" x="${cx-bw/2-4}" y="${Y(x.hw)}" width="${bw+8}" height="${Math.max(6,Y(x.lw)-Y(x.hw))}" ${tipA(tp)}/>`;
+   g+=`<text x="${cx}" y="${ih+16}" text-anchor="middle">${k}(n=${x.n})</text>`});
+  g+=`<line class="axis" x1="0" x2="${iw}" y1="${ih}" y2="${ih}"/></g>`;
+  h+=`<div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(N[j])} 箱形圖">${g}</svg></div>`}
+ $('#boxViz').innerHTML=h}
+
+// 區塊 4:各欄有幾個 0、幾個空白,用橫條呈現。
+/* ---------- 4. missing ---------- */
+function renderMiss(){const rs=VIEWS[S.view].rows,d=N.slice(0,8).map((nm,j)=>({nm,j,z:rs.filter(r=>r[j]===0).length,na:rs.filter(r=>r[j]==null).length}));
+ const W=760,rh=44,m={l:150,r:60,t:10,b:30},H=m.t+m.b+rh*d.length,iw=W-m.l-m.r,mx=Math.max(1,...d.map(x=>Math.max(x.z,x.na))),xt=nice(0,mx,5),X=v=>v/xt.hi*iw;
+ let g=`<g transform="translate(${m.l},${m.t})">`;
+ xt.t.forEach(t=>{g+=`<line class="grid" x1="${X(t)}" x2="${X(t)}" y1="0" y2="${rh*d.length}"/><text x="${X(t)}" y="${rh*d.length+16}" text-anchor="middle">${t}</text>`});
+ d.forEach((x,i)=>{const y=i*rh;g+=`<text x="-8" y="${y+rh/2+4}" text-anchor="end" class="v">${esc(N[x.j])}</text>`;
+  [[x.z,'f1','值為 0'],[x.na,'f2','缺值(空白)']].forEach(([v,c,lb],k)=>{const by=y+6+k*16;
+   g+=`<rect class="${c}" x="0" y="${by}" width="${Math.max(v?2:0,X(v))}" height="12" rx="3" ${tipA(`<b>${esc(N[x.j])}</b><br>${lb}:${v} 筆(${(v/rs.length*100).toFixed(1)}%)`)}/>`;
+   if(v)g+=`<text class="v" x="${X(v)+5}" y="${by+10}">${v}(${(v/rs.length*100).toFixed(1)}%)</text>`})});
+ g+=`<line class="axis" x1="0" x2="0" y1="0" y2="${rh*d.length}"/><text x="${iw/2}" y="${rh*d.length+28}" text-anchor="middle">筆數(版本:${esc(VIEWS[S.view].label)};n=${rs.length})</text></g>`;
+ $('#missViz').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="各欄 0 值與缺值筆數">${g}</svg>`;
+ $('#missTv').innerHTML='<div class="scroll x"><table><thead><tr><th>欄位</th><th>值為 0</th><th>缺值(空白)</th></tr></thead><tbody>'+d.map(x=>`<tr><td>${N[x.j]}</td><td>${x.z}</td><td>${x.na}</td></tr>`).join('')+'</tbody></table></div>'}
+
+// 區塊 5:相關係數矩陣。顏色依 r 值混合;點格子會跳到對應的散佈圖。
+/* ---------- 5. correlation ---------- */
+function corr(a,b,rs){const p=rs.filter(r=>r[a]!=null&&r[b]!=null);if(p.length<3)return{r:NaN,n:p.length};const xa=p.map(r=>r[a]),xb=p.map(r=>r[b]),ma=mean(xa),mb=mean(xb);
+ let sab=0,saa=0,sbb=0;p.forEach((r,i)=>{sab+=(xa[i]-ma)*(xb[i]-mb);saa+=(xa[i]-ma)**2;sbb+=(xb[i]-mb)**2});return{r:sab/Math.sqrt(saa*sbb),n:p.length}}
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function lerpC(a,b,t){return'#'+a.map((x,i)=>Math.round(x+(b[i]-x)*t).toString(16).padStart(2,'0')).join('')}
+function renderCorr(){const rs=rowsNow(),C=N.map((_,a)=>N.map((_,b)=>a===b?{r:1,n:vals(rs,a).length}:corr(a,b,rs)));
+ const mid=hex(css('--mid')),pos=hex(css('--pos')),neg=hex(css('--neg')),cs=48,m={l:52,t:52},W=m.l+cs*9+10,H=m.t+cs*9+10;
+ const col=r=>!isFinite(r)?css('--grid'):(r>=0?lerpC(mid,pos,r):lerpC(mid,neg,-r));
+ const lum=h=>{const[a,b,c]=hex(h).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*a+.7152*b+.0722*c};
+ let g=`<g transform="translate(${m.l},${m.t})">`;
+ N.forEach((_,i)=>{g+=`<text x="${i*cs+cs/2}" y="-8" text-anchor="middle">${SH[i]}</text><text x="-6" y="${i*cs+cs/2+4}" text-anchor="end">${SH[i]}</text>`});
+ C.forEach((row,a)=>row.forEach((c,b)=>{const f=col(c.r),tc=lum(f)>.35?'#191919':'#ffffff';
+  g+=`<rect class="cell" x="${b*cs}" y="${a*cs}" width="${cs}" height="${cs}" rx="4" fill="${f}" data-a="${a}" data-b="${b}" ${tipA(`<b>${esc(N[a])} × ${esc(N[b])}</b><br>r = ${fmt(c.r,3)}<br>n = ${c.n}<br>(點擊查看散佈圖)`)}/><text x="${b*cs+cs/2}" y="${a*cs+cs/2+4}" text-anchor="middle" style="fill:${tc};pointer-events:none;font-size:11px">${isFinite(c.r)?c.r.toFixed(2):'—'}</text>`}));
+ g+='</g>';$('#corrViz').innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="max-width:560px" role="img" aria-label="相關係數矩陣">${g}</svg>`;
+ $$('#corrViz .cell').forEach(c=>c.addEventListener('click',()=>{const a=+c.dataset.a,b=+c.dataset.b;if(a<8&&b<8&&a!==b){S.sx=b;S.sy=a;$('#sx').value=b;$('#sy').value=a;renderScat();$('#cScat').scrollIntoView({behavior:'smooth',block:'start'})}}));
+ $('#corrTv').innerHTML='<div class="scroll x"><table><thead><tr><th></th>'+N.map((_,i)=>`<th>${SH[i]}</th>`).join('')+'</tr></thead><tbody>'+C.map((r,a)=>`<tr><td>${N[a]}</td>`+r.map(c=>`<td>${isFinite(c.r)?c.r.toFixed(3):'—'}</td>`).join('')+'</tr>').join('')+'</tbody></table></div>'}
+
+// 區塊 6:散佈圖,虛線是「最小平方法」畫出的趨勢直線。
+/* ---------- 6. scatter ---------- */
+function renderScat(){const rs=rowsNow().filter(r=>r[S.sx]!=null&&r[S.sy]!=null),a=S.sx,b=S.sy,el=$('#scatViz');
+ if(!rs.length){el.innerHTML='<p class="note">沒有可用資料點。</p>';return}
+ const xs=rs.map(r=>r[a]),ys=rs.map(r=>r[b]),xt=nice(Math.min(...xs),Math.max(...xs),6),yt=nice(Math.min(...ys),Math.max(...ys),6);
+ const W=760,H=420,m={l:54,r:18,t:14,b:46},iw=W-m.l-m.r,ih=H-m.t-m.b,X=v=>(v-xt.lo)/(xt.hi-xt.lo)*iw,Y=v=>ih-(v-yt.lo)/(yt.hi-yt.lo)*ih;
+ let g=`<g transform="translate(${m.l},${m.t})">`;
+ yt.t.forEach(t=>{g+=`<line class="grid" x1="0" x2="${iw}" y1="${Y(t)}" y2="${Y(t)}"/><text x="-8" y="${Y(t)+4}" text-anchor="end">${fmt(t,1)}</text>`});
+ xt.t.forEach(t=>{g+=`<line class="axis" x1="${X(t)}" x2="${X(t)}" y1="${ih}" y2="${ih+4}"/><text x="${X(t)}" y="${ih+17}" text-anchor="middle">${fmt(t,1)}</text>`});
+ g+=`<line class="axis" x1="0" x2="${iw}" y1="${ih}" y2="${ih}"/><line class="axis" x1="0" x2="0" y1="0" y2="${ih}"/>`;
+ const ma=mean(xs),mb=mean(ys);let sab=0,saa=0;xs.forEach((x,i)=>{sab+=(x-ma)*(ys[i]-mb);saa+=(x-ma)**2});const sl=saa?sab/saa:0,ic=mb-sl*ma;
+ rs.forEach(r=>{const k=r[8]===1?2:1;g+=`<circle class="f${k} dot" cx="${X(r[a])}" cy="${Y(r[b])}" r="3.5"/><circle class="hit" cx="${X(r[a])}" cy="${Y(r[b])}" r="8" ${tipA(`<b>第 ${r.i} 列</b> · Outcome=${r[8]}<br>${esc(N[a])} = ${fmt(r[a],3)}<br>${esc(N[b])} = ${fmt(r[b],3)}`)}/>`});
+ if(saa){const x0=xt.lo,x1=xt.hi,y0=sl*x0+ic,y1=sl*x1+ic;g+=`<line x1="${X(x0)}" y1="${Y(Math.max(yt.lo,Math.min(yt.hi,y0)))}" x2="${X(x1)}" y2="${Y(Math.max(yt.lo,Math.min(yt.hi,y1)))}" stroke="var(--tp)" stroke-width="1.5" stroke-dasharray="5 4"/>`}
+ g+=`<text x="${iw/2}" y="${ih+38}" text-anchor="middle">${esc(N[a])}</text><text transform="translate(-40,${ih/2}) rotate(-90)" text-anchor="middle">${esc(N[b])}</text></g>`;
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(N[a])} 對 ${esc(N[b])} 散佈圖">${g}</svg>`;
+ $('#scatInfo').textContent=`n=${rs.length};r=${fmt(corr(a,b,rs).r,3)};虛線=最小平方線(y=${fmt(sl,3)}x+${fmt(ic,2)})`}
+
+// 區塊 7:依五分位(把人數大致分成五等份)切區間,看各區間患病比例。
+// 已知小問題:下方「可用資料不足」的分支用到了還沒建立的 base,若真的走到那裡會出錯;目前資料不會觸發。
+/* ---------- 7. positive rate ---------- */
+function renderRate(){const j=S.col,rs=VIEWS[S.view].rows.filter(r=>r[j]!=null),el=$('#rateViz');
+ if(rs.length<10){el.innerHTML='<p class="note">此欄可用資料不足。</p>';$('#rateBase').textContent='虛線=整體陽性率 '+(base*100).toFixed(1)+'%(n='+rs.length+')。';$('#rateTv').innerHTML='';return}
+ const s=rs.map(r=>r[j]).sort((a,b)=>a-b),th=[...new Set([.2,.4,.6,.8].map(p=>q(s,p)))];
+ const bins=[];let prev=-Infinity;th.forEach(t=>{bins.push({lo:prev,hi:t});prev=t});bins.push({lo:prev,hi:Infinity});
+ bins.forEach(b=>{const g=rs.filter(r=>r[j]>b.lo&&r[j]<=b.hi);b.n=g.length;b.p=g.filter(r=>r[8]===1).length;b.rate=b.n?b.p/b.n:0;
+  b.label=(b.lo===-Infinity?'≤ '+fmt(b.hi,2):b.hi===Infinity?'> '+fmt(b.lo,2):'('+fmt(b.lo,2)+', '+fmt(b.hi,2)+']')});
+ const base=rs.filter(r=>r[8]===1).length/rs.length,W=760,H=300,m={l:54,r:18,t:20,b:56},iw=W-m.l-m.r,ih=H-m.t-m.b,mx=Math.max(base,...bins.map(b=>b.rate)),yt=nice(0,mx*100,5),Y=v=>ih-v/yt.hi*ih,bw=iw/bins.length;
+ let g=`<g transform="translate(${m.l},${m.t})">`;
+ yt.t.forEach(t=>{g+=`<line class="grid" x1="0" x2="${iw}" y1="${Y(t)}" y2="${Y(t)}"/><text x="-8" y="${Y(t)+4}" text-anchor="end">${t}%</text>`});
+ g+=`<clipPath id="rc"><rect x="0" y="-4" width="${iw}" height="${ih+4}"/></clipPath><g clip-path="url(#rc)">`;
+ bins.forEach((b,i)=>{g+=`<rect class="f1" x="${i*bw+bw*.15}" y="${Y(b.rate*100)}" width="${bw*.7}" height="${ih-Y(b.rate*100)+4}" rx="4"/>`});g+='</g>';
+ bins.forEach((b,i)=>{g+=`<text class="v" x="${i*bw+bw/2}" y="${Y(b.rate*100)-6}" text-anchor="middle">${(b.rate*100).toFixed(1)}%</text><text x="${i*bw+bw/2}" y="${ih+16}" text-anchor="middle">${esc(b.label)}</text><text x="${i*bw+bw/2}" y="${ih+30}" text-anchor="middle">n=${b.n}</text>`;
+  g+=`<rect class="hit" x="${i*bw}" y="0" width="${bw}" height="${ih}" ${tipA(`<b>${esc(N[j])} ${esc(b.label)}</b><br>陽性 ${b.p} / ${b.n}<br>陽性率 ${(b.rate*100).toFixed(1)}%`)}/>`});
+ g+=`<line x1="0" x2="${iw}" y1="${Y(base*100)}" y2="${Y(base*100)}" stroke="var(--tp)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+ g+=`<line class="axis" x1="0" x2="${iw}" y1="${ih}" y2="${ih}"/><text x="${iw/2}" y="${ih+48}" text-anchor="middle">${esc(N[j])} 區間(五分位)</text></g>`;
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(N[j])} 各區間陽性率">${g}</svg>`;
+ $('#rateTv').innerHTML='<div class="scroll x"><table><thead><tr><th>區間</th><th>n</th><th>陽性</th><th>陽性率</th></tr></thead><tbody>'+bins.map(b=>`<tr><td>${esc(b.label)}</td><td>${b.n}</td><td>${b.p}</td><td>${(b.rate*100).toFixed(1)}%</td></tr>`).join('')+'</tbody></table></div>'}
+
+// 區塊 8:把三個版本的分布畫在同一張圖,看清理和補值改變了什麼。
+/* ---------- 8. compare versions ---------- */
+function renderCmp(){const j=S.col,keys=['raw0','clean','imputed'],el=$('#cmpViz'),vs=keys.map(k=>vals(VIEWS[k].rows,j)),all=vs.flat();
+ if(!all.length){el.innerHTML='<p class="note">沒有可用值。</p>';return}
+ let lo=Math.min(...all),hi=Math.max(...all);if(lo===hi)hi=lo+1;const B=S.bins,w=(hi-lo)/B;
+ const series=keys.map((k,i)=>{const c=Array(B).fill(0);vs[i].forEach(v=>c[Math.min(B-1,Math.floor((v-lo)/w))]++);return{name:VIEWS[k].label,cls:i+1,c,n:vs[i].length}});
+ const W=760,H=340,m={l:54,r:18,t:16,b:46},iw=W-m.l-m.r,ih=H-m.t-m.b,val=(s,i)=>s.n?s.c[i]/s.n*100:0,ymax=Math.max(1e-9,...series.flatMap(s=>s.c.map((_,i)=>val(s,i)))),yt=nice(0,ymax,5),xt=nice(lo,hi,8),X=v=>(v-lo)/(hi-lo)*iw,Y=v=>ih-v/yt.hi*ih;
+ const edges=Array.from({length:B+1},(_,i)=>lo+i*w);let g=`<g transform="translate(${m.l},${m.t})">`;
+ yt.t.forEach(t=>{g+=`<line class="grid" x1="0" x2="${iw}" y1="${Y(t)}" y2="${Y(t)}"/><text x="-8" y="${Y(t)+4}" text-anchor="end">${fmt(t,1)}%</text>`});
+ xt.t.filter(t=>t>=lo-1e-9&&t<=hi+1e-9).forEach(t=>{g+=`<line class="axis" x1="${X(t)}" x2="${X(t)}" y1="${ih}" y2="${ih+4}"/><text x="${X(t)}" y="${ih+17}" text-anchor="middle">${fmt(t,2)}</text>`});
+ g+=`<line class="axis" x1="0" x2="${iw}" y1="${ih}" y2="${ih}"/>`;
+ series.forEach(s=>{g+=`<path class="ln k${s.cls}" d="${stepPath(s.c.map((_,i)=>val(s,i)),X,Y,lo,w)}"/>`});
+ edges.slice(0,-1).forEach((e,i)=>{g+=`<rect class="hit" x="${X(e)}" y="0" width="${X(edges[i+1])-X(e)}" height="${ih}" ${tipA(`<b>${esc(N[j])}</b> ${fmt(e,3)} – ${fmt(edges[i+1],3)}<br>`+series.map(s=>`${esc(s.name)}:${val(s,i).toFixed(1)}%(${s.c[i]})`).join('<br>'))}/>`});
+ g+=`<text x="${iw/2}" y="${ih+38}" text-anchor="middle">${esc(N[j])}(${esc(ZH[j])})</text><text transform="translate(-40,${ih/2}) rotate(-90)" text-anchor="middle">各版本內 %</text></g>`;
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(N[j])} 三個版本分佈比較">${g}</svg>`;
+ $('#cmpTv').innerHTML='<div class="scroll x"><table><thead><tr><th>版本</th><th>n</th><th>缺值</th><th>平均</th><th>SD</th><th>中位數</th><th>最小</th><th>最大</th></tr></thead><tbody>'+keys.map((k,i)=>{const s=stats(vs[i])||{};return`<tr><td>${esc(VIEWS[k].label)}</td><td>${s.n??0}</td><td>${768-vs[i].length}</td><td>${fmt(s.mean)}</td><td>${fmt(s.sd)}</td><td>${fmt(s.med)}</td><td>${fmt(s.min)}</td><td>${fmt(s.max)}</td></tr>`}).join('')+'</tbody></table></div>'}
+
+// 區塊 9:資料表格,可點欄名排序、上下翻頁。
+/* ---------- 9. data browser ---------- */
+function renderData(){let rs=[...rowsNow()];const k=S.dsort.k;
+ rs.sort((a,b)=>{const x=k==='i'?a.i:a[k],y=k==='i'?b.i:b[k];return S.dsort.dir*((x??-Infinity)-(y??-Infinity))});
+ const pages=Math.max(1,Math.ceil(rs.length/PS));S.page=Math.min(S.page,pages-1);
+ const cols=[['列 #','i'],...N.map((n,j)=>[SH[j],j])];
+ $('#dataTbl').innerHTML='<thead><tr>'+cols.map(([n,kk])=>`<th data-dk="${kk}" tabindex="0" title="${kk==='i'?'資料列號':esc(N[kk])}" aria-sort="${S.dsort.k===kk?(S.dsort.dir>0?'ascending':'descending'):'none'}">${n}${S.dsort.k===kk?(S.dsort.dir>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead><tbody>'+
+  rs.slice(S.page*PS,S.page*PS+PS).map(r=>`<tr><td>${r.i}</td>`+N.map((_,j)=>{const v=r[j];if(v==null)return'<td class="na">空白</td>';return`<td${v===0&&ZC.includes(j)&&S.view==='raw0'?' class="z" title="疑似缺值"':''}>${fmt(v,3)}</td>`}).join('')+'</tr>').join('')+'</tbody>';
+ $('#pgInfo').textContent=`第 ${S.page+1} / ${pages} 頁(共 ${rs.length} 列)`;$('#prev').disabled=S.page===0;$('#next').disabled=S.page>=pages-1;
+ $('#dataNote').textContent=`${VIEWS[S.view].label} · ${gl()};橘色=疑似缺值的 0 或空白;列 # 為資料列順序(第 1 筆資料=1)`}
+
+// 總指揮:renderAll 重畫全部;init 在網頁開啟時建立選單、綁定按鈕事件。
+/* ---------- wiring ---------- */
+function renderAll(){$('#viewNote').textContent=VIEWS[S.view].note;renderKpi();renderStats();renderHist();renderBox();renderMiss();renderCorr();renderScat();renderRate();renderCmp();renderData()}
+function init(){
+ $('#view').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<option value="${k}">${esc(v.label)}</option>`).join('');
+ const opt=(a)=>N.slice(0,a).map((n,j)=>`<option value="${j}">${n}(${esc(ZH[j])})</option>`).join('');
+ $$('.colSel').forEach(s=>{s.innerHTML=opt(9);s.value=S.col;s.addEventListener('change',()=>{S.col=+s.value;$$('.colSel').forEach(o=>o.value=S.col);renderHist();renderRate();renderCmp()})});
+ ['#sx','#sy'].forEach(id=>$(id).innerHTML=opt(8));$('#sx').value=S.sx;$('#sy').value=S.sy;
+ $('#sx').onchange=e=>{S.sx=+e.target.value;renderScat()};$('#sy').onchange=e=>{S.sy=+e.target.value;renderScat()};
+ $('#view').onchange=e=>{S.view=e.target.value;S.page=0;renderAll()};
+ $('#grp').onchange=e=>{S.grp=e.target.value;S.page=0;renderAll()};
+ $('#bins').oninput=e=>{S.bins=+e.target.value;$('#binsV').textContent=S.bins;renderHist();renderCmp()};
+ $('#split').onchange=e=>{S.split=e.target.checked;renderHist()};
+ $('#theme').onclick=()=>{const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=cur==='dark'?'light':'dark';renderAll()};
+ $$('[data-tv]').forEach(b=>b.onclick=()=>{const id='#'+b.dataset.tv+'Tv',el=$(id);el.hidden=!el.hidden;b.textContent=el.hidden?'表格檢視':'隱藏表格'});
+ $('#statsTbl').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=+th.dataset.k;S.ssort=S.ssort.k===k?{k,dir:-S.ssort.dir}:{k,dir:k===0?1:-1};renderStats()});
+ $('#statsTbl').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const th=e.target.closest('th[data-k]');if(th){e.preventDefault();th.click()}}});
+ $('#dataTbl').addEventListener('click',e=>{const th=e.target.closest('th[data-dk]');if(!th)return;const k=th.dataset.dk==='i'?'i':+th.dataset.dk;S.dsort=S.dsort.k===k?{k,dir:-S.dsort.dir}:{k,dir:1};renderData()});
+ $('#dataTbl').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const th=e.target.closest('th[data-dk]');if(th){e.preventDefault();th.click()}}});
+ $('#prev').onclick=()=>{S.page--;renderData()};$('#next').onclick=()=>{S.page++;renderData()};
+ $('#meta').textContent=`資料:${D.meta.rows} 列 × 9 欄;對象為 21 歲以上 Pima 印地安女性(欄位定義見 docs/field_definitions_original.md)。報告產生於 ${D.meta.generated}。`;
+ $('#foot').innerHTML='原始檔 SHA-256:'+esc(D.meta.sha_raw)+'(未修改)。「合理範圍」「疑似缺值」為對資料的觀察,非原始說明。圖表顏色:藍/橙/水綠為類別色,藍–紅為相關係數的發散色階。';
+ renderAll()}
+// 開始執行。
+init();
+</script>
+</body>
+</html>

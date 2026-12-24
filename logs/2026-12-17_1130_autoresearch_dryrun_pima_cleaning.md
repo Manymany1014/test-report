@@ -1,0 +1,11 @@
+# 2026-12-17 11:30 autoresearch --dry-run:pima_pipeline.js 資料清理
+- 目的:`/autoresearch 讓 scripts/pima_pipeline.js 的資料清理更完整 --dry-run`,只推導計畫,不修改檔案。
+- 指令:
+  - `bash ~/.claude/skills/autoresearch/scripts/orchestrate.sh classify "<目標>"` → `explore`
+  - 預設判準指令(計 clean.csv 中 Glucose/BloodPressure/SkinThickness/Insulin/BMI 為 0 的格數)→ 基準值 652;`orchestrate.sh screen-cmd` → ok
+  - `git diff --stat HEAD -- pima-indians-diabetes.data.csv` → 無差異
+- 輸出:無(dry-run,未改任何檔案、未建立 autoresearch/ 資料夾、未重跑 pima_pipeline.js)。
+- 發現:
+  - qc_report.md 結論明寫「是否把 0 轉為 missing 需由使用者決定」;腳本現在只處理 3 個極端值(SkinThickness=99、BMI 67.x、Age=81)。
+  - 「更完整」沒有客觀判準,分類為 explore;判準為暫定草案,待使用者確認。
+- 下一步:使用者決定「0 是否視為 missing」及判準後才實際執行。
